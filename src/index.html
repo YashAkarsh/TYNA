@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TYNA Arc Interface</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: transparent;
+            --cyan: #00ffcc;
+            --red: #ff003c;
+            --lime: #c6ff00;
+        }
+
+        html { background: transparent; }
+
+        body {
+            background-color: transparent;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100vw;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .glow-cyan-static {
+            filter: drop-shadow(0 0 5px rgba(0, 255, 204, 0.4)) drop-shadow(0 0 10px rgba(0, 255, 204, 0.02));
+        }
+
+        .glow-cyan { filter: drop-shadow(0 0 4px rgba(0, 255, 204, 0.5)) drop-shadow(0 0 8px rgba(0, 255, 204, 0.25)); }
+        .glow-red  { filter: drop-shadow(0 0 4px rgba(255, 0, 60, 0.5))  drop-shadow(0 0 8px rgba(255, 0, 60, 0.25)); }
+        .glow-lime { filter: drop-shadow(0 0 4px rgba(198, 255, 0, 0.5)) drop-shadow(0 0 8px rgba(198, 255, 0, 0.25)); }
+
+        .btn-group { cursor: pointer; isolation: isolate; }
+        .btn-path { transition: filter 0.3s ease; }
+
+        .btn-group:hover .btn-path.glow-cyan {
+            filter: drop-shadow(0 0 8px var(--cyan)) drop-shadow(0 0 16px rgba(0,255,204,0.45));
+        }
+        .btn-group:hover .btn-path.glow-red {
+            filter: drop-shadow(0 0 8px var(--red)) drop-shadow(0 0 16px rgba(255,0,60,0.45));
+        }
+        .btn-group:hover .btn-path.glow-lime {
+            filter: drop-shadow(0 0 8px var(--lime)) drop-shadow(0 0 16px rgba(198,255,0,0.45));
+        }
+
+        .btn-path.glow-cyan-active {
+            filter: drop-shadow(0 0 8px var(--cyan)) drop-shadow(0 0 16px rgba(0,255,204,0.45));
+        }
+
+        .btn-group.dim-inactive {
+            opacity: 0.75;
+            transition: opacity 0.3s ease;
+        }
+        .btn-group.dim-inactive:hover,
+        .btn-group.dim-inactive:active,
+        .btn-group.dim-inactive.is-toggled {
+            opacity: 1;
+        }
+
+        .btn-text {
+            font-family: 'Michroma', sans-serif;
+            fill: black;
+            mix-blend-mode: destination-out;
+            letter-spacing: 1.5px;
+            font-weight: bold;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .center-text {
+            font-family: 'Michroma', sans-serif;
+            font-size: 12px;
+            fill: var(--cyan);
+            letter-spacing: 1px;
+            text-anchor: middle;
+            pointer-events: none;
+            user-select: none;
+            /* Persistent text glow */
+            filter: drop-shadow(0 0 2px rgba(0,255,204,0.3));
+        }
+
+        #center-hover-overlay {
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+        #center-hit-area {
+            cursor: pointer;
+            fill: transparent;
+        }
+        #center-hover-overlay.visible { opacity: 1; }
+
+        /* ── Spin ── */
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+        @keyframes spin-ccw {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(-360deg); }
+        }
+        .spin-layer {
+            transform-origin: 400px 400px;
+            animation: spin-slow 160s linear infinite;
+        }
+        /* dashed ring counter-rotates at a different speed for depth */
+        .spin-ccw-layer {
+            transform-origin: 400px 400px;
+            animation: spin-ccw 90s linear infinite;
+        }
+
+        /* ── Outer boundary ring slow rotation ── */
+        .spin-outer {
+            transform-origin: 400px 400px;
+            animation: spin-slow 240s linear infinite;
+        }
+
+        /* ── Barely-there opacity drift on inner rings — not a pulse, just alive ── */
+        @keyframes ring-breathe {
+            0%, 100% { opacity: 0.60; }
+            50%       { opacity: 0.75; }
+        }
+        @keyframes ring-breathe-offset {
+            0%, 100% { opacity: 0.70; }
+            50%       { opacity: 0.85; }
+        }
+        .breathe       { animation: ring-breathe        12s ease-in-out infinite; }
+        .breathe-offset{ animation: ring-breathe-offset 12s ease-in-out infinite 6s; }
+
+        /* ── Segmented ring slow rotation ── */
+        .spin-seg {
+            transform-origin: 400px 400px;
+            animation: spin-ccw 120s linear infinite;
+        }
+
+        /* ── Center text: slightly more visible default glow shift ── */
+        @keyframes center-pulse {
+            0%, 100% { opacity: 0.90; filter: drop-shadow(0 0 6px rgba(0,255,204,0.45)); }
+            50%       { opacity: 1;    filter: drop-shadow(0 0 10px rgba(0,255,204,0.6)); }
+        }
+        .center-pulse {
+            animation: center-pulse 6s ease-in-out infinite;
+        }
+
+        /* ── Active voice session — intensified glow ── */
+        @keyframes session-active-pulse {
+            0%, 100% {
+                opacity: 1;
+                filter: drop-shadow(0 0 8px rgba(0,255,204,0.7))
+                        drop-shadow(0 0 16px rgba(0,255,204,0.4))
+                        drop-shadow(0 0 32px rgba(0,255,204,0.15));
+            }
+            50% {
+                opacity: 0.92;
+                filter: drop-shadow(0 0 12px rgba(0,255,204,0.9))
+                        drop-shadow(0 0 24px rgba(0,255,204,0.5))
+                        drop-shadow(0 0 48px rgba(0,255,204,0.2));
+            }
+        }
+        .session-active {
+            animation: session-active-pulse 2s ease-in-out infinite !important;
+        }
+
+
+    </style>
+</head>
+<body>
+    <script src="pipecat-client.js"></script>
+    <div id="container">
+        <svg id="arc-svg" viewBox="210 210 380 380">
+            <defs id="svg-defs">
+                <radialGradient id="center-glow-rad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="var(--cyan)" stop-opacity="0.35" />
+                    <stop offset="100%" stop-color="var(--cyan)" stop-opacity="0" />
+                </radialGradient>
+            </defs>
+
+            <!-- Invisible backdrop for drag on Windows transparent windows -->
+            <circle cx="400" cy="400" r="190" fill="rgba(0,0,0,0.01)" />
+
+            <!-- Spinning inner ring -->
+            <g class="spin-layer">
+                <circle cx="400" cy="400" r="45" fill="none" stroke="var(--cyan)" stroke-width="1.5" class="glow-cyan-static breathe" opacity="0.6"/>
+            </g>
+
+            <!-- Static solid rings with gentle breath -->
+            <circle cx="400" cy="400" r="52"  fill="none" stroke="var(--cyan)" stroke-width="1.5" class="glow-cyan-static breathe-offset" opacity="0.8"/>
+
+            <!-- Dashed ring now counter-rotates -->
+            <g class="spin-ccw-layer">
+                <circle cx="400" cy="400" r="62" fill="none" stroke="var(--cyan)" stroke-width="5" stroke-dasharray="15 10" class="glow-cyan-static" opacity="0.5"/>
+            </g>
+
+            <circle cx="400" cy="400" r="70"  fill="none" stroke="var(--cyan)" stroke-width="1" class="glow-cyan-static breathe" opacity="0.7"/>
+
+            <g id="inner-ring-group"></g>
+
+            <circle cx="400" cy="400" r="110" fill="none" stroke="var(--cyan)" stroke-width="2"   class="glow-cyan-static breathe-offset" opacity="0.7"/>
+
+            <!-- Segmented ring with slow rotation -->
+            <g class="spin-seg">
+                <circle cx="400" cy="400" r="125" fill="none" stroke="var(--cyan)" stroke-width="15"
+                        stroke-dasharray="150 210 320 1000" class="glow-cyan-static" opacity="0.7"/>
+            </g>
+
+            <!-- Outer boundary with very slow rotation -->
+            <g class="spin-outer">
+                <circle cx="400" cy="400" r="138" fill="none" stroke="var(--cyan)" stroke-width="1.5" class="glow-cyan-static" opacity="0.9"/>
+            </g>
+
+            <g id="outer-ring-group"></g>
+
+            <!-- Invisible hit area for center hover -->
+            <circle id="center-hit-area" cx="400" cy="400" r="68"/>
+
+            <!-- Center base subtle glow — constant alive presence -->
+            <circle cx="400" cy="400" r="45" fill="url(#center-glow-rad)" class="breathe" style="pointer-events:none;"/>
+
+            <!-- Black translucent overlay — shown on center hover -->
+            <g id="center-hover-overlay">
+                <circle cx="400" cy="400" r="40" fill="rgba(0,0,0,0.25)"/>
+                <circle cx="400" cy="400" r="40" fill="none" stroke="var(--cyan)" stroke-width="1" opacity="0.4"/>
+            </g>
+
+            <!-- Central text & geometry — pulsing -->
+            <text x="400" y="394" class="center-text glow-cyan-static center-pulse" style="pointer-events:none;">T.Y.N.A</text>
+            <path d="M 383 408 L 423 408 L 413 416 L 393 416 Z" fill="var(--cyan)" class="glow-cyan-static center-pulse" style="pointer-events:none;"/>
+        </svg>
+    </div>
+
+    <script>
+        function polarToCartesian(centerX, centerY, radius, angleInDegrees) {
+            const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0;
+            return {
+                x: centerX + (radius * Math.cos(angleInRadians)),
+                y: centerY + (radius * Math.sin(angleInRadians))
+            };
+        }
+
+        function createTextArcData(x, y, radius, startAngle, endAngle) {
+            const midAngle = (startAngle + endAngle) / 2;
+            const normalized = ((midAngle % 360) + 360) % 360;
+            const isBottom = normalized > 90 && normalized < 270;
+
+            let drawStart, drawEnd, sweepFlag;
+            if (isBottom) {
+                drawStart = endAngle; drawEnd = startAngle; sweepFlag = 0;
+            } else {
+                drawStart = startAngle; drawEnd = endAngle; sweepFlag = 1;
+            }
+
+            const start = polarToCartesian(400, 400, radius, drawStart);
+            const end   = polarToCartesian(400, 400, radius, drawEnd);
+            const largeArcFlag = Math.abs(endAngle - startAngle) > 180 ? 1 : 0;
+
+            return ["M", start.x, start.y, "A", radius, radius, 0, largeArcFlag, sweepFlag, end.x, end.y].join(" ");
+        }
+
+        const finalSegments = [
+            { id: 'CUSTOM',   label: 'CUSTOM',        a1: 15,  a2: 105, color: 'var(--lime)', glow: 'glow-lime', ring: 'inner' },
+            { id: 'P_INFO',   label: 'PERSONAL INFO', a1: 125, a2: 225, color: 'var(--lime)', glow: 'glow-lime', ring: 'inner' },
+            { id: 'PROGRAMS', label: 'PROGRAMS',       a1: 255, a2: 345, color: 'var(--lime)', glow: 'glow-lime', ring: 'inner' },
+            { id: 'SETTINGS', label: 'SETTINGS',       a1: 20,  a2: 110, color: 'var(--cyan)', glow: 'glow-cyan', ring: 'outer' },
+            { id: 'LOCK',     label: 'LOCK',           a1: 120, a2: 240, color: 'var(--cyan)', glow: 'glow-cyan', ring: 'outer' },
+            { id: 'EXIT',     label: 'EXIT',           a1: 250, a2: 340, color: 'var(--red)',  glow: 'glow-red',  ring: 'outer' },
+        ];
+
+        const innerR = 90, innerStrokeWidth = 20;
+        const outerR = 155, outerStrokeWidth = 20;
+
+        const svgDefs = document.getElementById('svg-defs');
+        const innerRingGroup = document.getElementById('inner-ring-group');
+        const outerRingGroup = document.getElementById('outer-ring-group');
+
+        let isWindowLocked = false;
+
+        finalSegments.forEach((seg, i) => {
+            const r = seg.ring === 'inner' ? innerR : outerR;
+            const strokeWidth = seg.ring === 'inner' ? innerStrokeWidth : outerStrokeWidth;
+            const arcPathData = createTextArcData(400, 400, r, seg.a1, seg.a2);
+            const pathId = `arcPath-${i}`;
+
+            svgDefs.innerHTML += `<path id="${pathId}" d="${arcPathData}" />`;
+
+            const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            let groupClass = seg.filler ? 'btn-filler' : 'btn-group';
+            if (seg.id === 'SETTINGS' || seg.id === 'LOCK' || seg.color === 'var(--lime)') {
+                groupClass += ' dim-inactive';
+            }
+            group.setAttribute('id', seg.id);
+            group.setAttribute('class', groupClass);
+            group.style.setProperty('--base-stroke', `${strokeWidth}px`);
+
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', arcPathData);
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke', seg.color);
+            path.setAttribute('stroke-width', strokeWidth);
+            path.setAttribute('stroke-linecap', 'butt');
+            path.setAttribute('class', `btn-path ${seg.glow}`);
+            group.appendChild(path);
+
+            if (!seg.filler) {
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('class', 'btn-text');
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('dominant-baseline', 'central');
+                text.style.fontSize = seg.ring === 'inner' ? '11px' : '13px';
+
+                const textPath = document.createElementNS('http://www.w3.org/2000/svg', 'textPath');
+                textPath.setAttribute('href', `#${pathId}`);
+                textPath.setAttribute('startOffset', '50%');
+                textPath.textContent = seg.label;
+
+                text.appendChild(textPath);
+                group.appendChild(text);
+
+                if (seg.id === 'LOCK') {
+                    group.addEventListener('click', () => {
+                        isWindowLocked = !isWindowLocked;
+                        path.setAttribute('class', `btn-path ${seg.glow} ${isWindowLocked ? 'glow-cyan-active' : ''}`);
+                        if (isWindowLocked) {
+                            group.classList.add('is-toggled');
+                        } else {
+                            group.classList.remove('is-toggled');
+                        }
+                    });
+                }
+            }
+
+            (seg.ring === 'inner' ? innerRingGroup : outerRingGroup).appendChild(group);
+        });
+
+        const hitArea = document.getElementById('center-hit-area');
+        const overlay = document.getElementById('center-hover-overlay');
+        const centerText = document.querySelector('.center-text');
+        const centerChevron = document.querySelector('.center-pulse:not(.center-text)');
+
+        hitArea.addEventListener('mouseenter', () => overlay.classList.add('visible'));
+        hitArea.addEventListener('mouseleave', () => overlay.classList.remove('visible'));
+
+        // ── Pipecat voice client ──────────────────────────────────────────
+        const tynaClient = new TynaPipecatClient({
+            wsUrl: 'ws://localhost:8000/ws',
+        });
+
+        function setSessionActive(active) {
+            const els = document.querySelectorAll('.center-pulse');
+            const textEl = document.querySelector('.center-text');
+            els.forEach(el => {
+                if (active) {
+                    el.classList.add('session-active');
+                } else {
+                    el.classList.remove('session-active');
+                }
+            });
+            if (active) {
+                textEl.textContent = 'listening';
+            } else {
+                textEl.textContent = 'T.Y.N.A';
+            }
+        }
+
+        // Start listening by default as soon as connected
+        tynaClient.onConnected = async () => {
+            console.log('[UI] Backend connected');
+            await tynaClient.startMic();
+        };
+
+        tynaClient.onDisconnected = () => {
+            console.log('[UI] Backend disconnected');
+            setSessionActive(false);
+        };
+
+        tynaClient.onMicStarted = () => setSessionActive(true);
+        tynaClient.onMicStopped = () => setSessionActive(false);
+
+        tynaClient.onTranscription = (text) => {
+            console.log('[UI] You said:', text);
+        };
+
+        tynaClient.onResponse = (text) => {
+            console.log('[UI] TYNA:', text);
+        };
+
+        tynaClient.onError = (err) => {
+            console.error('[UI] Error:', err);
+        };
+
+        // Auto-connect on load — WebSocket stays alive
+        // (Moved to the end to ensure all handlers are assigned)
+
+        // Center click toggles mic only (does NOT disconnect)
+        hitArea.addEventListener('click', async () => {
+            if (!tynaClient.isConnected()) {
+                tynaClient.connect();
+                // Wait a bit for connection, then start mic
+                setTimeout(async () => {
+                    if (tynaClient.isConnected()) await tynaClient.startMic();
+                }, 500);
+                return;
+            }
+
+            if (tynaClient.isMicActive()) {
+                tynaClient.stopMic();
+            } else {
+                await tynaClient.startMic();
+            }
+        });
+
+        // ── Window dragging ─────────────────────────────────────────────────
+        document.addEventListener('mousedown', (e) => {
+            if (isWindowLocked) return;
+            if (e.target.closest('.btn-group') || e.target.id === 'center-hit-area') return;
+            try {
+                window.__TAURI__.core.invoke('plugin:window|start_dragging');
+            } catch (err) {
+                console.error('Drag failed:', err);
+            }
+        });
+
+        const exitBtn = document.getElementById('EXIT');
+        if (exitBtn) {
+            exitBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                tynaClient.disconnect();
+                try {
+                    await window.__TAURI__.window.getCurrentWindow().close();
+                } catch (err) {
+                    console.error('Close failed:', err);
+                }
+            });
+        }
+        // ── AUTO-CONNECT ───────────────────────────────────────────────────
+        tynaClient.connect();
+    </script>
+</body>
+</html>

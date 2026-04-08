@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TYNA</title>
+</head>
+<body>
+    <br>
+    <h1><center>TYNA</center></h1>
+    <br>
+    <center><input type="text" style="width: 500px;height: 50px;text-align: center;font-size: 20pt; border-radius: 50px;" id="prompt"></center>
+    <br>
+    <br>
+    <center><button style="width: 200px;height: 50px;background-color: aqua;border: none;border-radius: 50px" onclick="submit()">Submit</button></center>
+    <br>
+    <br>
+    <center><span id='response' style="font-size: 20pt;"></span></center>
+</body>
+
+<script>
+    async function submit(){
+        text=document.getElementById('prompt').value
+        responseSpan=document.getElementById('response')
+        response.textContent='Thinking...'
+        try{
+            const res = await fetch("http://127.0.0.1:8000/prompt", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                prompt: text
+            })
+        });
+
+        const data = await res.json();
+
+        console.log("Response:", data);
+
+        // display AI response
+        responseSpan.textContent = data.TYNA;
+        }
+        catch{
+            console.log('Error')
+            responseSpan.textContent='Error'
+        }
+    }
+
+</script>
+</html>
