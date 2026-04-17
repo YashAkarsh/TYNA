@@ -4,7 +4,10 @@
   "version": "0.1.0",
   "identifier": "tyna.agent",
   "build": {
-    "frontendDist": "../src"
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "../dist"
   },
   "app": {
     "withGlobalTauri": true,
@@ -14,8 +17,8 @@
         "decorations": false,
         "shadow": false,
         "title": "tyna",
-        "width": 400,
-        "height": 400,
+        "width": 700,
+        "height": 600,
         "fullscreen": false,
         "resizable": false
       }
