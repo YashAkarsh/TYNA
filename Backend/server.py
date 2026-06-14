@@ -40,7 +40,7 @@ load_dotenv()
 BASE_DIR = Path(__file__).resolve().parent.parent
 BACKEND_DIR = Path(__file__).resolve().parent
 SYSTEM_PROMPT_TEMPLATE_PATH = BACKEND_DIR / "SystemPrompt.txt"
-SETTINGS_PATH = BACKEND_DIR / "settings.json"
+SETTINGS_PATH = BACKEND_DIR / "Settings/general_settings.json"
 
 
 
@@ -251,10 +251,6 @@ def build_system_prompt(allowed_dirs: list[str]) -> str:
 SYSTEM_PROMPT = build_system_prompt([])
 
 
-# ═══════════════════════════════════════════════════════════════
-#  Settings (persisted to settings.json)
-# ═══════════════════════════════════════════════════════════════
-
 def load_settings() -> dict:
     """Load settings from settings.json. Returns defaults if file doesn't exist."""
     if SETTINGS_PATH.exists():
@@ -418,6 +414,28 @@ async def get_config():
         "tools": [t.name for t in persistent_mcp.tools_schema.standard_tools] if persistent_mcp.tools_schema else []
     }
 
+@app.get("/api/settings")
+async def api_get_settings():
+    return load_settings()
+
+@app.post("/api/settings")
+async def api_save_settings(settings: dict):
+    save_settings(settings)
+    
+    dirs = settings.get("allowed_directories", [])
+    valid_dirs = [d for d in dirs if os.path.isdir(d)]
+    global SYSTEM_PROMPT
+    
+    # Simple check if directories changed (order might matter, simple comparison)
+    if valid_dirs != persistent_mcp.allowed_dirs and persistent_mcp.is_connected:
+        try:
+            await persistent_mcp.restart(valid_dirs)
+            SYSTEM_PROMPT = build_system_prompt(valid_dirs)
+        except Exception as e:
+            logger.error(f"Failed to restart MCP on settings change: {e}")
+            
+    return {"status": "success"}
+
 
 # ═══════════════════════════════════════════════════════════════
 #  Custom Tool Handler (bypasses cold-start)
@@ -479,7 +497,7 @@ async def websocket_endpoint(websocket: WebSocket):
     llm = GroqLLMService(
         api_key=os.environ["GROQ_API_KEY"],
         model="llama-3.3-70b-versatile",
-        function_call_timeout_secs=30   # Up from default 10s
+        function_call_timeout_secs=30   
     )
     tts = KokoroTTSService(
         model_path=KOKORO_MODEL_PATH,

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
 import ArcUI from './components/ArcUI';
 
 function App() {
@@ -103,6 +104,25 @@ function App() {
         onCenterClick={handleCenterClick}
         onToggleLock={toggleLock}
         onExit={handleExit}
+        onSettings={async () => {
+          const settingsWin = await WebviewWindow.getByLabel('settings');
+          if (settingsWin) {
+            await settingsWin.show();
+            await settingsWin.setFocus();
+          } else {
+            new WebviewWindow('settings', {
+              url: 'index.html?settings=true',
+              title: 'Settings',
+              width: 500,
+              height: 650,
+              transparent: true,
+              decorations: false,
+              resizable: false,
+              alwaysOnTop: true,
+              shadow: false,
+            });
+          }
+        }}
       />
     </div>
   );

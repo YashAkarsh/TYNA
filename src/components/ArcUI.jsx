@@ -39,7 +39,7 @@ const finalSegments = [
 const innerR = 90, innerStrokeWidth = 20;
 const outerR = 155, outerStrokeWidth = 20;
 
-export default function ArcUI({ isWindowLocked, isSessionActive, onCenterClick, onToggleLock, onExit }) {
+export default function ArcUI({ isWindowLocked, isSessionActive, onCenterClick, onToggleLock, onExit, onSettings }) {
     
     const renderSegment = (seg) => {
         const r = seg.ring === 'inner' ? innerR : outerR;
@@ -63,6 +63,8 @@ export default function ArcUI({ isWindowLocked, isSessionActive, onCenterClick, 
                 onToggleLock();
             } else if (seg.id === 'EXIT') {
                 onExit(e);
+            } else if (seg.id === 'SETTINGS' && onSettings) {
+                onSettings(e);
             }
         };
 

@@ -1,0 +1,14 @@
+{
+  "wakeup_hotkey": "TAB",
+  "greeting_message": false,
+  "exit_message": true,
+  "microphone": "e3bc3b9a007ecfb415a51c511c9f5fa735a2b975e81662d09fdf53aa185bb971",
+  "output_device": "91d72931cdfe5441f1b62decdea33ce6bcaf235ef105c003e2430160376e35f0",
+  "confirm_exit": false,
+  "allow_fs": true,
+  "allow_power": true,
+  "allow_software": true,
+  "allowed_directories": [
+    "E:\\Projects\\TYNA\\filesystem_mcp_testing"
+  ]
+}
